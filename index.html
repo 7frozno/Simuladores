@@ -6,207 +6,476 @@
 <title>Analizador de Vibraciones — Bombas Centrífugas</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600;700&family=IBM+Plex+Sans:wght@300;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 
 <style>
-/* ── Reset & Base ─────────────────────────────────────────── */
+/* ── Reset & Variables ─────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
 :root {
-  --bg:       #0a0e17;
-  --bg2:      #060a10;
-  --bg3:      #0d1521;
-  --border:   #1e3a5f;
-  --accent:   #38bdf8;
-  --text:     #c8d6e5;
-  --muted:    #475569;
-  --dimmed:   #334155;
-  --green:    #22c55e;
-  --yellow:   #f59e0b;
-  --orange:   #f97316;
-  --red:      #ef4444;
-  --purple:   #a855f7;
-  --font-mono: 'IBM Plex Mono', monospace;
-  --font-sans: 'IBM Plex Sans', sans-serif;
+  --cream:      #FAF7F2;
+  --cream2:     #F4EFE6;
+  --cream3:     #EDE6D9;
+  --ink:        #1A1A1A;
+  --ink2:       #2C2C2C;
+  --ink3:       #3D3D3D;
+  --border:     #1A1A1A;
+  --border-lt:  #C8BFB0;
+  --blue:       #2563EB;
+  --blue-lt:    #DBEAFE;
+  --blue-dk:    #1D4ED8;
+  --text:       #1C1C1C;
+  --muted:      #6B6560;
+  --green:      #16A34A;
+  --green-bg:   #DCFCE7;
+  --yellow:     #D97706;
+  --yellow-bg:  #FEF3C7;
+  --orange:     #EA580C;
+  --orange-bg:  #FFEDD5;
+  --red:        #DC2626;
+  --red-bg:     #FEE2E2;
+  --purple:     #7C3AED;
+  --purple-bg:  #EDE9FE;
+  --font-mono:  'DM Mono', monospace;
+  --font-head:  'Syne', sans-serif;
+  --font-sans:  'DM Sans', sans-serif;
+  --shadow-sm:  0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md:  0 4px 12px rgba(0,0,0,0.10);
+  --r:          6px;
 }
-html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-mono); font-size: 13px; }
-::-webkit-scrollbar { width: 4px; background: var(--bg); }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+html, body {
+  height: 100%;
+  background: var(--cream);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+::-webkit-scrollbar { width: 5px; background: var(--cream2); }
+::-webkit-scrollbar-thumb { background: var(--border-lt); border-radius: 3px; }
 button { cursor: pointer; font-family: var(--font-mono); }
 
-/* ── Layout ────────────────────────────────────────────────── */
+/* ── Layout ────────────────────────────────────────────────────── */
 #app { display: flex; flex-direction: column; min-height: 100vh; }
 
+/* ── Header ─────────────────────────────────────────────────────── */
 header {
-  background: var(--bg2);
-  border-bottom: 1px solid var(--border);
-  padding: 14px 24px;
+  background: var(--ink);
+  color: var(--cream);
+  padding: 0 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  height: 58px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.title-block { display: flex; align-items: center; gap: 14px; }
+.title-block .logo-mark {
+  width: 32px; height: 32px;
+  background: var(--blue);
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
   flex-shrink: 0;
 }
-header .title-block small { font-size: 10px; color: var(--accent); letter-spacing: 3px; display: block; margin-bottom: 3px; }
-header h1 { font-family: var(--font-sans); font-size: 18px; font-weight: 700; color: #e2e8f0; }
-header .header-right { display: flex; align-items: center; gap: 16px; }
-header .meta { font-size: 10px; color: var(--muted); text-align: right; line-height: 1.7; }
+.title-block small {
+  font-size: 9px;
+  color: #8A8A8A;
+  letter-spacing: 3px;
+  display: block;
+  text-transform: uppercase;
+}
+.title-block h1 {
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--cream);
+  letter-spacing: -0.3px;
+}
 
+.header-right { display: flex; align-items: center; gap: 12px; }
+.header-meta {
+  font-size: 10px;
+  color: #8A8A8A;
+  text-align: right;
+  line-height: 1.8;
+  font-family: var(--font-mono);
+}
+.header-meta span { color: #BDBDBD; }
+
+/* ── Body Grid ──────────────────────────────────────────────────── */
 .body-grid {
   display: grid;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: 210px 1fr;
   flex: 1;
   overflow: hidden;
 }
 
-/* ── Sidebar ───────────────────────────────────────────────── */
+/* ── Sidebar ─────────────────────────────────────────────────────── */
 #sidebar {
-  background: var(--bg2);
-  border-right: 1px solid var(--border);
-  padding: 16px 12px;
+  background: var(--cream2);
+  border-right: 1.5px solid var(--border);
+  padding: 18px 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   overflow-y: auto;
 }
-.section-label { font-size: 10px; color: var(--muted); letter-spacing: 2px; margin-bottom: 2px; margin-top: 4px; }
+
+.section-label {
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  margin-top: 6px;
+  padding-left: 4px;
+}
+
 .fault-btn {
   background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 8px 10px;
+  border: 1.5px solid var(--border-lt);
+  border-radius: var(--r);
+  padding: 9px 12px;
   text-align: left;
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--ink3);
+  font-family: var(--font-mono);
   transition: all 0.15s;
   width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.fault-btn:hover { border-color: var(--accent); color: var(--text); }
-.fault-btn.active { background: var(--bg3); }
+.fault-btn:hover { border-color: var(--ink); color: var(--ink); background: var(--cream3); }
+.fault-btn.active {
+  background: var(--ink);
+  color: var(--cream);
+  border-color: var(--ink);
+}
+.fault-btn .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: currentColor;
+}
 
-.divider { border: none; border-top: 1px solid var(--border); margin: 6px 0; }
+.divider { border: none; border-top: 1.5px solid var(--border-lt); margin: 8px 0; }
 
-.metrics-section { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); }
-.metric-row { margin-bottom: 10px; }
-.metric-row .metric-header { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
-.metric-bar { background: var(--bg3); border-radius: 2px; height: 4px; }
+/* Metrics */
+.metrics-section {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1.5px solid var(--border-lt);
+}
+
+.metric-row { margin-bottom: 12px; }
+.metric-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 4px;
+  font-family: var(--font-mono);
+}
+.metric-header .metric-val { font-weight: 500; color: var(--ink); }
+.metric-bar {
+  background: var(--cream3);
+  border-radius: 2px;
+  height: 3px;
+  border: 1px solid var(--border-lt);
+}
 .metric-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease, background 0.3s; }
 
 .btn-regen {
-  background: var(--bg3);
-  color: var(--accent);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 8px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 9px;
   font-size: 11px;
   width: 100%;
-  transition: background 0.15s;
+  font-family: var(--font-mono);
+  transition: all 0.15s;
+  margin-top: 6px;
 }
-.btn-regen:hover { background: var(--border); }
+.btn-regen:hover { background: var(--ink); color: var(--cream); }
 
-/* ── Main Panel ────────────────────────────────────────────── */
+/* ── Main Panel ─────────────────────────────────────────────────── */
 #main {
-  padding: 20px;
+  padding: 22px 24px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   overflow-y: auto;
+  background: var(--cream);
 }
 
-/* Banner */
+/* ── Banner ─────────────────────────────────────────────────────── */
 #banner {
-  background: var(--bg3);
-  border-radius: 6px;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px 18px;
+  border: 1.5px solid var(--border);
+  border-left: 5px solid var(--border);
+  background: var(--cream2);
   animation: fadeIn 0.3s;
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
-#banner h2 { font-size: 14px; margin-bottom: 4px; }
-#banner p  { font-size: 12px; color: #94a3b8; }
+#banner .banner-icon { font-size: 22px; flex-shrink: 0; }
+#banner h2 { font-family: var(--font-head); font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+#banner p  { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
 
-/* Quiz answers */
+/* ── Status Badge ───────────────────────────────────────────────── */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  border: 1.5px solid currentColor;
+  margin-top: 6px;
+}
+
+/* ── Quiz Row ───────────────────────────────────────────────────── */
 #quiz-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .quiz-opt {
-  padding: 7px 14px;
+  padding: 8px 16px;
   font-size: 12px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--bg3);
-  color: #94a3b8;
+  border-radius: var(--r);
+  border: 1.5px solid var(--border-lt);
+  background: var(--cream2);
+  color: var(--ink3);
+  font-family: var(--font-mono);
   transition: all 0.15s;
 }
-.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--text); }
-.quiz-opt.correct  { border-color: var(--green) !important; background: #052e16; color: var(--green); }
-.quiz-opt.wrong    { border-color: var(--red) !important;   background: #2d0a0a; color: var(--red); }
+.quiz-opt:hover:not(:disabled) { border-color: var(--ink); color: var(--ink); background: var(--cream3); }
+.quiz-opt.correct { border-color: var(--green) !important; background: var(--green-bg); color: var(--green); }
+.quiz-opt.wrong   { border-color: var(--red)   !important; background: var(--red-bg);   color: var(--red);   }
 .quiz-opt.fade-out { opacity: 0.3; }
 .quiz-opt:disabled { cursor: default; }
+
 #btn-new-quiz {
-  padding: 7px 14px; font-size: 12px; border-radius: 6px;
-  border: 1px solid var(--purple); background: #1a0d2e; color: var(--purple);
+  padding: 8px 16px; font-size: 12px; border-radius: var(--r);
+  border: 1.5px solid var(--purple); background: var(--purple-bg); color: var(--purple);
+  font-family: var(--font-mono);
 }
 
-/* Tabs */
-.tabs { display: flex; border-bottom: 1px solid var(--border); }
+/* ── Tabs ───────────────────────────────────────────────────────── */
+.tabs {
+  display: flex;
+  gap: 2px;
+  background: var(--cream3);
+  border: 1.5px solid var(--border-lt);
+  border-radius: var(--r);
+  padding: 3px;
+}
 .tab-btn {
   background: transparent;
   border: none;
-  border-bottom: 2px solid transparent;
+  border-radius: 4px;
   color: var(--muted);
-  padding: 8px 16px;
-  font-size: 12px;
-  margin-bottom: -1px;
-  transition: color 0.15s, border-color 0.15s;
+  padding: 7px 14px;
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  transition: all 0.15s;
+  flex: 1;
+  white-space: nowrap;
 }
-.tab-btn:hover  { color: #7dd3fc; }
-.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-btn:hover  { color: var(--ink); background: rgba(0,0,0,0.04); }
+.tab-btn.active { color: var(--cream); background: var(--ink); }
 
-/* Chart card */
+/* ── Chart Card ─────────────────────────────────────────────────── */
 .chart-card {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 16px;
+  background: #FFFFFF;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
 }
-.chart-note { font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+.chart-note {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-bottom: 14px;
+  font-family: var(--font-sans);
+}
 .chart-wrap { position: relative; height: 260px; }
-.freq-tags { display: flex; gap: 14px; margin-top: 8px; font-size: 10px; flex-wrap: wrap; }
+.freq-tags { display: flex; gap: 14px; margin-top: 10px; font-size: 10px; flex-wrap: wrap; }
+.freq-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 8px;
+  background: var(--cream2);
+  border: 1px solid var(--border-lt);
+  border-radius: 20px;
+  font-size: 10px;
+}
+.freq-tag .dot { width: 6px; height: 6px; border-radius: 50%; }
 
-/* Tips */
+/* ── Tips ───────────────────────────────────────────────────────── */
 #tips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
 .tip-card {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 10px 14px;
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-lt);
+  border-left: 4px solid var(--border);
+  border-radius: var(--r);
+  padding: 11px 14px;
   font-size: 12px;
   line-height: 1.6;
-  color: #94a3b8;
+  color: var(--ink2);
   animation: fadeIn 0.3s;
+  font-family: var(--font-sans);
 }
 
-/* Glossary */
+/* ── Glossary ───────────────────────────────────────────────────── */
 .gloss-card {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 14px 16px;
+  background: #FFFFFF;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
 }
-.gloss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; font-size: 11px; color: #64748b; }
-.gloss-grid .key { color: var(--accent); }
+.gloss-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-family: var(--font-sans);
+}
+.gloss-grid .key {
+  color: var(--blue);
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
 
-/* Export btn */
+/* ── Export / Buttons ───────────────────────────────────────────── */
 .btn-export {
-  background: var(--bg3);
-  color: var(--accent);
-  border: 1px solid var(--accent);
-  border-radius: 6px;
-  padding: 8px 14px;
-  font-size: 12px;
+  background: var(--blue);
+  color: #FFFFFF;
+  border: 1.5px solid var(--blue-dk);
+  border-radius: var(--r);
+  padding: 8px 16px;
+  font-size: 11.5px;
+  font-family: var(--font-mono);
   white-space: nowrap;
   transition: background 0.15s;
 }
-.btn-export:hover { background: var(--border); }
+.btn-export:hover { background: var(--blue-dk); }
 
+.btn-export-pdf {
+  background: var(--cream);
+  color: var(--ink);
+  border: 1.5px solid rgba(255,255,255,0.2);
+  border-radius: var(--r);
+  padding: 8px 16px;
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.btn-export-pdf:hover { background: rgba(255,255,255,0.15); }
+
+/* ── Metric Cards (top row) ─────────────────────────────────────── */
+.metric-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.metric-card {
+  background: #FFFFFF;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+}
+.metric-card .mc-label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+}
+.metric-card .mc-value {
+  font-family: var(--font-head);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1;
+}
+.metric-card .mc-unit {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  font-family: var(--font-mono);
+}
+
+/* ── Animation ──────────────────────────────────────────────────── */
 @keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+
+/* ── Print / PDF ────────────────────────────────────────────────── */
+@media print {
+  header .btn-export, header .btn-export-pdf { display: none; }
+  #sidebar { display: none; }
+  .body-grid { grid-template-columns: 1fr; }
+  #main { padding: 0; }
+  body { background: white; }
+  .chart-card, .gloss-card, .metric-card { box-shadow: none; break-inside: avoid; }
+}
+
+/* ── Responsive ─────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .body-grid { grid-template-columns: 180px 1fr; }
+  .metric-cards { grid-template-columns: repeat(3,1fr); }
+}
+
+@media (max-width: 700px) {
+  header { padding: 0 16px; height: auto; min-height: 58px; flex-wrap: wrap; gap: 10px; padding-top: 10px; padding-bottom: 10px; }
+  .header-meta { display: none; }
+  .body-grid { grid-template-columns: 1fr; }
+  #sidebar {
+    border-right: none;
+    border-bottom: 1.5px solid var(--border);
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: visible;
+  }
+  #sidebar .section-label { display: none; }
+  #sidebar .divider { display: none; }
+  #sidebar .metrics-section { display: none; }
+  #sidebar .btn-regen { width: auto; }
+  .fault-btn { width: auto; flex: 0 0 auto; }
+  #main { padding: 14px 14px; }
+  .metric-cards { grid-template-columns: repeat(3,1fr); gap: 8px; }
+  .metric-card .mc-value { font-size: 18px; }
+  .tab-btn { font-size: 10.5px; padding: 6px 8px; }
+  #tips-grid { grid-template-columns: 1fr; }
+  .gloss-grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 480px) {
+  .metric-cards { grid-template-columns: repeat(3,1fr); }
+  .metric-card { padding: 10px 10px; }
+  .metric-card .mc-value { font-size: 16px; }
+  .metric-card .mc-label { font-size: 8px; }
+  .tabs { overflow-x: auto; }
+  .tab-btn { font-size: 10px; padding: 6px 8px; }
+  .gloss-grid { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
@@ -215,14 +484,18 @@ header .meta { font-size: 10px; color: var(--muted); text-align: right; line-hei
   <!-- HEADER -->
   <header>
     <div class="title-block">
-      <small>SISTEMA DE ENTRENAMIENTO</small>
-      <h1>⚙️ Analizador de Vibraciones — Bombas Centrífugas</h1>
+      <div class="logo-mark">⚙️</div>
+      <div>
+        <small>SISTEMA DE ENTRENAMIENTO</small>
+        <h1>Analizador de Vibraciones — Bombas Centrífugas</h1>
+      </div>
     </div>
     <div class="header-right">
-      <div class="meta">
-        <div>fs = 5000 Hz | N = 2048 pts</div>
-        <div>f_rot = 24.17 Hz | 1450 RPM</div>
+      <div class="header-meta">
+        <div><span>fs</span> = 5000 Hz &nbsp;|&nbsp; <span>N</span> = 2048 pts</div>
+        <div><span>f_rot</span> = 24.17 Hz &nbsp;|&nbsp; 1450 RPM</div>
       </div>
+      <button class="btn-export-pdf" id="btn-pdf">🖨 PDF</button>
       <button class="btn-export" id="btn-export">💾 Exportar HTML</button>
     </div>
   </header>
@@ -231,33 +504,33 @@ header .meta { font-size: 10px; color: var(--muted); text-align: right; line-hei
 
     <!-- SIDEBAR -->
     <div id="sidebar">
-      <div class="section-label">MODO DE ANÁLISIS</div>
-      <button class="fault-btn active" data-fault="sano"          style="color:var(--green)">🟢 Sano</button>
-      <button class="fault-btn"        data-fault="desbalance"    style="--fc:var(--yellow)">🟡 Desbalance</button>
-      <button class="fault-btn"        data-fault="desalineamiento" style="--fc:var(--orange)">🟠 Desalineamiento</button>
-      <button class="fault-btn"        data-fault="rodamiento"    style="--fc:var(--red)">🔴 Falla de Rodamiento</button>
-      <button class="fault-btn"        data-fault="cavitacion"    style="--fc:var(--purple)">🔴 Cavitación</button>
+      <div class="section-label">Modo de análisis</div>
+      <button class="fault-btn active" data-fault="sano"><span class="dot" style="background:var(--green)"></span>Sano</button>
+      <button class="fault-btn" data-fault="desbalance"><span class="dot" style="background:var(--yellow)"></span>Desbalance</button>
+      <button class="fault-btn" data-fault="desalineamiento"><span class="dot" style="background:var(--orange)"></span>Desalineamiento</button>
+      <button class="fault-btn" data-fault="rodamiento"><span class="dot" style="background:var(--red)"></span>Falla Rodamiento</button>
+      <button class="fault-btn" data-fault="cavitacion"><span class="dot" style="background:var(--purple)"></span>Cavitación</button>
 
       <hr class="divider">
-      <div class="section-label">MODO QUIZ</div>
+      <div class="section-label">Modo Quiz</div>
       <button class="fault-btn" id="btn-quiz" style="color:var(--purple);border-color:var(--purple)">🎯 Adivina la Falla</button>
 
       <!-- Metrics -->
       <div class="metrics-section">
-        <div class="section-label">MÉTRICAS ACTUALES</div>
+        <div class="section-label">Métricas actuales</div>
         <div class="metric-row">
-          <div class="metric-header"><span>RMS</span><span id="m-rms" style="color:var(--green)">—</span></div>
+          <div class="metric-header"><span>RMS</span><span id="m-rms" class="metric-val">—</span></div>
           <div class="metric-bar"><div class="metric-fill" id="m-rms-bar" style="width:20%;background:var(--green)"></div></div>
         </div>
         <div class="metric-row">
-          <div class="metric-header"><span>PICO</span><span id="m-peak" style="color:var(--green)">—</span></div>
+          <div class="metric-header"><span>PICO</span><span id="m-peak" class="metric-val">—</span></div>
         </div>
         <div class="metric-row">
-          <div class="metric-header"><span>CREST</span><span id="m-crest" style="color:var(--green)">—</span></div>
+          <div class="metric-header"><span>CREST</span><span id="m-crest" class="metric-val">—</span></div>
         </div>
       </div>
 
-      <button class="btn-regen" id="btn-regen">🔄 Regenerar señal</button>
+      <button class="btn-regen" id="btn-regen">↺ Regenerar señal</button>
     </div>
 
     <!-- MAIN -->
@@ -265,8 +538,30 @@ header .meta { font-size: 10px; color: var(--muted); text-align: right; line-hei
 
       <!-- Banner -->
       <div id="banner">
-        <h2 id="banner-title">🟢 Sano</h2>
-        <p id="banner-desc">Bomba en condición normal. Vibración baja y estable, dominada por la frecuencia de rotación.</p>
+        <div class="banner-icon" id="banner-icon">🟢</div>
+        <div>
+          <h2 id="banner-title">Sano</h2>
+          <p id="banner-desc">Bomba en condición normal. Vibración baja y estable, dominada por la frecuencia de rotación.</p>
+        </div>
+      </div>
+
+      <!-- Metric Cards -->
+      <div class="metric-cards">
+        <div class="metric-card">
+          <div class="mc-label">RMS</div>
+          <div class="mc-value" id="mc-rms">—</div>
+          <div class="mc-unit">g</div>
+        </div>
+        <div class="metric-card">
+          <div class="mc-label">Pico</div>
+          <div class="mc-value" id="mc-peak">—</div>
+          <div class="mc-unit">g</div>
+        </div>
+        <div class="metric-card">
+          <div class="mc-label">Crest Factor</div>
+          <div class="mc-value" id="mc-crest">—</div>
+          <div class="mc-unit">pico / rms</div>
+        </div>
       </div>
 
       <!-- Quiz row (hidden by default) -->
@@ -274,9 +569,9 @@ header .meta { font-size: 10px; color: var(--muted); text-align: right; line-hei
 
       <!-- Tabs -->
       <div class="tabs">
-        <button class="tab-btn active" data-tab="tiempo">⏱ Señal Temporal</button>
-        <button class="tab-btn"        data-tab="fft">📊 Espectro FFT</button>
-        <button class="tab-btn"        data-tab="tendencia">📈 Tendencia RMS/Pico</button>
+        <button class="tab-btn active" data-tab="tiempo">⏱ Temporal</button>
+        <button class="tab-btn"        data-tab="fft">📊 FFT</button>
+        <button class="tab-btn"        data-tab="tendencia">📈 Tendencia</button>
         <button class="tab-btn"        data-tab="comparacion">🔍 Comparación</button>
       </div>
 
@@ -311,7 +606,7 @@ header .meta { font-size: 10px; color: var(--muted); text-align: right; line-hei
 
       <!-- Glossary -->
       <div class="gloss-card">
-        <div class="section-label" style="margin-bottom:10px">📚 GLOSARIO RÁPIDO</div>
+        <div class="section-label" style="margin-bottom:12px">📚 Glosario Rápido</div>
         <div class="gloss-grid" id="glossary"></div>
       </div>
 
@@ -330,27 +625,27 @@ const BPFO  = 0.4 * 8 * F_ROT;
 const BPFI  = 0.6 * 8 * F_ROT;
 
 const REF_LINES = [
-  { freq: F_ROT,       label: '1x',   color: '#f59e0b' },
-  { freq: 2 * F_ROT,   label: '2x',   color: '#f59e0b' },
-  { freq: 3 * F_ROT,   label: '3x',   color: '#f59e0b' },
-  { freq: BPFO,        label: 'BPFO', color: '#f97316' },
-  { freq: BPFI,        label: 'BPFI', color: '#f97316' },
+  { freq: F_ROT,       label: '1x',   color: '#D97706' },
+  { freq: 2 * F_ROT,   label: '2x',   color: '#D97706' },
+  { freq: 3 * F_ROT,   label: '3x',   color: '#D97706' },
+  { freq: BPFO,        label: 'BPFO', color: '#EA580C' },
+  { freq: BPFI,        label: 'BPFI', color: '#EA580C' },
 ];
 
 const FAULTS = {
-  sano:           { label: '🟢 Sano',               color: '#22c55e', alert: 'normal',  desc: 'Bomba en condición normal. Vibración baja y estable, dominada por la frecuencia de rotación.' },
-  desbalance:     { label: '🟡 Desbalance',          color: '#f59e0b', alert: 'warning', desc: 'Masa desigual en el impulsor. Genera vibración dominante exactamente a 1× RPM.' },
-  desalineamiento:{ label: '🟠 Desalineamiento',     color: '#f97316', alert: 'warning', desc: 'Ejes no alineados entre bomba y motor. Aparecen componentes a 2× y 3× RPM.' },
-  rodamiento:     { label: '🔴 Falla de Rodamiento', color: '#ef4444', alert: 'danger',  desc: 'Defecto en pista exterior del rodamiento (BPFO). Aparecen impulsos y frecuencias características.' },
-  cavitacion:     { label: '🔴 Cavitación',          color: '#a855f7', alert: 'danger',  desc: 'Formación y colapso de burbujas. Genera ruido de banda ancha y clics aleatorios de alta amplitud.' },
+  sano:            { label: 'Sano',               icon:'🟢', color: '#16A34A', bg:'#DCFCE7', alert: 'normal',  desc: 'Bomba en condición normal. Vibración baja y estable, dominada por la frecuencia de rotación.' },
+  desbalance:      { label: 'Desbalance',          icon:'🟡', color: '#D97706', bg:'#FEF3C7', alert: 'warning', desc: 'Masa desigual en el impulsor. Genera vibración dominante exactamente a 1× RPM.' },
+  desalineamiento: { label: 'Desalineamiento',     icon:'🟠', color: '#EA580C', bg:'#FFEDD5', alert: 'warning', desc: 'Ejes no alineados entre bomba y motor. Aparecen componentes a 2× y 3× RPM.' },
+  rodamiento:      { label: 'Falla de Rodamiento', icon:'🔴', color: '#DC2626', bg:'#FEE2E2', alert: 'danger',  desc: 'Defecto en pista exterior del rodamiento (BPFO). Aparecen impulsos y frecuencias características.' },
+  cavitacion:      { label: 'Cavitación',          icon:'🟣', color: '#7C3AED', bg:'#EDE9FE', alert: 'danger',  desc: 'Formación y colapso de burbujas. Genera ruido de banda ancha y clics aleatorios de alta amplitud.' },
 };
 
 const TIPS = {
-  sano:           ['📏 El nivel de RMS es bajo y estable — señal de salud normal.','📊 En el espectro solo ves 1× RPM (24 Hz) de baja amplitud.','✅ Patrón esperado: un pico limpio y pequeño en la frecuencia de rotación.'],
-  desbalance:     ['⚠️ El pico a 1× RPM (24 Hz) es MUY alto — sello clásico de desbalance.','📏 El RMS aumentó significativamente respecto al estado sano.','🔧 Solución: balanceo dinámico del impulsor.','💡 REGLA: Desbalance → pico dominante a exactamente 1× RPM.'],
-  desalineamiento:['⚠️ Picos fuertes a 2× RPM (48 Hz) y 3× RPM (72 Hz) son sello de desalineamiento.','📊 La relación 2×/1× > 0.5 indica problema de alineación.','🔧 Solución: alineación láser del acoplamiento.','💡 REGLA: Desalineamiento → múltiplos de RPM (2×, 3× son los más fuertes).'],
-  rodamiento:     ['⚠️ Pico a ~77 Hz (BPFO) = frecuencia de paso de bolas, pista exterior.','📊 El espectro muestra bandas laterales alrededor del pico BPFO.','🚨 Los impulsos en la señal de tiempo son clave para identificar esta falla.','💡 REGLA: Rodamiento → frecuencias NO síncronas (no múltiplos enteros de RPM).'],
-  cavitacion:     ['🚨 El espectro es muy ruidoso — energía distribuida en muchas frecuencias.','📊 Los picos aleatorios de alta amplitud = burbujas colapsando.','⚠️ La cavitación causa daño severo al impulsor si no se corrige.','💡 REGLA: Cavitación → ruido de banda ancha + picos aleatorios de alta magnitud.'],
+  sano:            ['📏 El nivel de RMS es bajo y estable — señal de salud normal.','📊 En el espectro solo ves 1× RPM (24 Hz) de baja amplitud.','✅ Patrón esperado: un pico limpio y pequeño en la frecuencia de rotación.'],
+  desbalance:      ['⚠️ El pico a 1× RPM (24 Hz) es MUY alto — sello clásico de desbalance.','📏 El RMS aumentó significativamente respecto al estado sano.','🔧 Solución: balanceo dinámico del impulsor.','💡 REGLA: Desbalance → pico dominante a exactamente 1× RPM.'],
+  desalineamiento: ['⚠️ Picos fuertes a 2× RPM (48 Hz) y 3× RPM (72 Hz) son sello de desalineamiento.','📊 La relación 2×/1× > 0.5 indica problema de alineación.','🔧 Solución: alineación láser del acoplamiento.','💡 REGLA: Desalineamiento → múltiplos de RPM (2×, 3× son los más fuertes).'],
+  rodamiento:      ['⚠️ Pico a ~77 Hz (BPFO) = frecuencia de paso de bolas, pista exterior.','📊 El espectro muestra bandas laterales alrededor del pico BPFO.','🚨 Los impulsos en la señal de tiempo son clave para identificar esta falla.','💡 REGLA: Rodamiento → frecuencias NO síncronas (no múltiplos enteros de RPM).'],
+  cavitacion:      ['🚨 El espectro es muy ruidoso — energía distribuida en muchas frecuencias.','📊 Los picos aleatorios de alta amplitud = burbujas colapsando.','⚠️ La cavitación causa daño severo al impulsor si no se corrige.','💡 REGLA: Cavitación → ruido de banda ancha + picos aleatorios de alta magnitud.'],
 };
 
 const GLOSSARY = [
@@ -407,7 +702,6 @@ function generateSignal(fault, severity = 1) {
   return { t, sig };
 }
 
-// Cooley-Tukey FFT
 function fftRec(sig) {
   const n = sig.length;
   if (n <= 1) return sig.map(v => ({ re: v, im: 0 }));
@@ -452,27 +746,40 @@ const CHART_DEFAULTS = {
   maintainAspectRatio: false,
   animation: false,
   plugins: {
-    legend: { labels: { color: '#94a3b8', font: { family: "'IBM Plex Mono'", size: 11 }, boxWidth: 14 } },
-    tooltip: { bodyFont: { family: "'IBM Plex Mono'", size: 11 }, titleFont: { family: "'IBM Plex Mono'" }, backgroundColor: '#0a0e17', borderColor: '#1e3a5f', borderWidth: 1 },
+    legend: {
+      labels: {
+        color: '#6B6560',
+        font: { family: "'DM Mono'", size: 11 },
+        boxWidth: 14,
+        usePointStyle: true,
+        pointStyleWidth: 10,
+      }
+    },
+    tooltip: {
+      bodyFont: { family: "'DM Mono'", size: 11 },
+      titleFont: { family: "'DM Mono'" },
+      backgroundColor: '#1A1A1A',
+      borderColor: '#3D3D3D',
+      borderWidth: 1,
+      padding: 10,
+    },
   },
   scales: {
-    x: { ticks: { color: '#475569', font: { size: 9 }, maxTicksLimit: 12 }, grid: { color: '#0d1521' } },
-    y: { ticks: { color: '#475569', font: { size: 9 } }, grid: { color: '#0d1521' } },
+    x: {
+      ticks: { color: '#9B9490', font: { size: 9, family: "'DM Mono'" }, maxTicksLimit: 12 },
+      grid:  { color: '#EDE6D9' },
+      border: { color: '#C8BFB0' },
+    },
+    y: {
+      ticks: { color: '#9B9490', font: { size: 9, family: "'DM Mono'" } },
+      grid:  { color: '#EDE6D9' },
+      border: { color: '#C8BFB0' },
+    },
   },
 };
 
 let charts = {};
 function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
-
-function makeLineChart(id, labels, datasets, extraOpts = {}) {
-  destroyChart(id);
-  const ctx = document.getElementById(id).getContext('2d');
-  charts[id] = new Chart(ctx, {
-    type: 'line',
-    data: { labels, datasets },
-    options: deepMerge(JSON.parse(JSON.stringify(CHART_DEFAULTS)), extraOpts),
-  });
-}
 
 function deepMerge(a, b) {
   for (const k in b) {
@@ -484,36 +791,24 @@ function deepMerge(a, b) {
   return a;
 }
 
-function refLineAnnotations(color = '#1e3a5f') {
-  const ann = {};
-  REF_LINES.forEach((r, i) => {
-    ann[`ref${i}`] = {
-      type: 'line', scaleID: 'x',
-      value: +r.freq.toFixed(1),
-      borderColor: r.color || color,
-      borderWidth: 1,
-      borderDash: [4, 4],
-      label: { content: r.label, display: true, color: r.color || color, font: { size: 9 }, position: 'start', backgroundColor: 'transparent' },
-    };
+function makeLineChart(id, labels, datasets, extraOpts = {}) {
+  destroyChart(id);
+  const ctx = document.getElementById(id).getContext('2d');
+  charts[id] = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: deepMerge(JSON.parse(JSON.stringify(CHART_DEFAULTS)), extraOpts),
   });
-  return ann;
 }
 
 // ══════════════════════════════════════════════════════════
 // STATE
 // ══════════════════════════════════════════════════════════
 let state = {
-  fault:      'sano',
-  tab:        'tiempo',
-  quizMode:   false,
-  quizFault:  null,
-  quizDone:   false,
-  sig:        null,
-  t:          null,
-  healthySig: null,
-  fftData:    null,
-  fftHealthy: null,
-  trendData:  null,
+  fault: 'sano', tab: 'tiempo',
+  quizMode: false, quizFault: null, quizDone: false, quizGuess: null,
+  sig: null, t: null, healthySig: null,
+  fftData: null, fftHealthy: null, trendData: null,
 };
 
 // ══════════════════════════════════════════════════════════
@@ -536,8 +831,9 @@ function updateMetrics() {
   const pv = +peakVal(state.sig).toFixed(4);
   const cf = +(pv / rv).toFixed(2);
   const hr = +rmsVal(state.healthySig).toFixed(4);
-
   const col = rv > hr * 3 ? 'var(--red)' : rv > hr * 1.5 ? 'var(--yellow)' : 'var(--green)';
+
+  // Sidebar metrics
   document.getElementById('m-rms').textContent   = rv + ' g';
   document.getElementById('m-rms').style.color   = col;
   document.getElementById('m-peak').textContent  = pv + ' g';
@@ -545,22 +841,33 @@ function updateMetrics() {
   const pct = Math.min((rv / (hr * 3)) * 100, 100).toFixed(1);
   document.getElementById('m-rms-bar').style.width      = pct + '%';
   document.getElementById('m-rms-bar').style.background = col;
+
+  // Top metric cards
+  document.getElementById('mc-rms').textContent   = rv;
+  document.getElementById('mc-rms').style.color   = col;
+  document.getElementById('mc-peak').textContent  = pv;
+  document.getElementById('mc-crest').textContent = cf;
+  document.getElementById('mc-crest').style.color = cf > 3 ? 'var(--red)' : 'var(--green)';
 }
 
 function updateBanner() {
   const banner = document.getElementById('banner');
   const fault  = state.quizMode ? (state.quizDone ? state.quizFault : null) : state.fault;
   const info   = fault ? FAULTS[fault] : null;
-  const alertColors = { normal: '#22c55e', warning: '#f59e0b', danger: '#ef4444' };
-  const c = info ? alertColors[info.alert] : '#38bdf8';
-  banner.style.borderLeftColor  = c;
-  banner.style.borderColor      = c;
+  const c      = info ? info.color : '#2563EB';
+  const bg     = info ? info.bg    : '#DBEAFE';
+
+  banner.style.borderLeftColor = c;
+  banner.style.borderColor     = c;
+  banner.style.background      = bg;
   document.getElementById('banner-title').style.color = c;
 
   if (state.quizMode && !state.quizDone) {
-    document.getElementById('banner-title').textContent = '❓ Modo Quiz — Analiza los gráficos y determina la falla';
+    document.getElementById('banner-icon').textContent  = '❓';
+    document.getElementById('banner-title').textContent = 'Modo Quiz — Analiza los gráficos';
     document.getElementById('banner-desc').textContent  = 'Observa la señal temporal, el espectro FFT y la tendencia. Luego elige tu diagnóstico.';
   } else if (info) {
+    document.getElementById('banner-icon').textContent  = info.icon;
     document.getElementById('banner-title').textContent = info.label;
     document.getElementById('banner-desc').textContent  = info.desc;
   }
@@ -574,13 +881,12 @@ function updateQuizRow() {
   Object.entries(FAULTS).forEach(([key, f]) => {
     const btn = document.createElement('button');
     btn.className   = 'quiz-opt';
-    btn.textContent = f.label;
-    btn.style.color = f.color;
+    btn.textContent = f.icon + ' ' + f.label;
     if (state.quizDone) {
       btn.disabled = true;
-      if (key === state.quizFault)          btn.classList.add('correct');
-      else if (key === state.quizGuess)     btn.classList.add('wrong');
-      else                                  btn.classList.add('fade-out');
+      if (key === state.quizFault)      btn.classList.add('correct');
+      else if (key === state.quizGuess) btn.classList.add('wrong');
+      else                              btn.classList.add('fade-out');
     } else {
       btn.addEventListener('click', () => submitQuizGuess(key));
     }
@@ -619,9 +925,10 @@ function updateTab() {
     makeLineChart('ch-tiempo',
       slice.map(v => +(v * 1000).toFixed(2)),
       [{ label: 'Amplitud', data: state.sig.slice(0, 512).map(v => +v.toFixed(4)),
-         borderColor: '#38bdf8', borderWidth: 1.5, pointRadius: 0, tension: 0.1 }],
-      { scales: { x: { title: { display: true, text: 'ms', color: '#475569', font: { size: 10 } } },
-                  y: { title: { display: true, text: 'g',  color: '#475569', font: { size: 10 } } } } }
+         borderColor: '#2563EB', borderWidth: 1.5, pointRadius: 0, tension: 0.1,
+         fill: { target: 'origin', above: 'rgba(37,99,235,0.04)', below: 'rgba(37,99,235,0.04)' } }],
+      { scales: { x: { title: { display: true, text: 'ms', color: '#9B9490', font: { size: 10 } } },
+                  y: { title: { display: true, text: 'g',  color: '#9B9490', font: { size: 10 } } } } }
     );
   }
 
@@ -629,13 +936,14 @@ function updateTab() {
     makeLineChart('ch-fft',
       fft300.map(d => +d.freq.toFixed(1)),
       [{ label: 'Magnitud', data: fft300.map(d => +d.mag.toFixed(5)),
-         borderColor: '#38bdf8', borderWidth: 1, pointRadius: 0, tension: 0 }],
-      { scales: { x: { title: { display: true, text: 'Hz', color: '#475569', font: { size: 10 } } },
-                  y: { title: { display: true, text: 'g',  color: '#475569', font: { size: 10 } } } } }
+         borderColor: '#2563EB', borderWidth: 1.5, pointRadius: 0, tension: 0,
+         fill: { target: 'origin', above: 'rgba(37,99,235,0.05)' } }],
+      { scales: { x: { title: { display: true, text: 'Hz', color: '#9B9490', font: { size: 10 } } },
+                  y: { title: { display: true, text: 'g',  color: '#9B9490', font: { size: 10 } } } } }
     );
     const tags = document.getElementById('freq-tags');
     tags.innerHTML = REF_LINES.map(r =>
-      `<span style="color:${r.color}">${r.label} = ${r.freq.toFixed(1)} Hz</span>`
+      `<span class="freq-tag"><span class="dot" style="background:${r.color}"></span>${r.label} = ${r.freq.toFixed(1)} Hz</span>`
     ).join('');
   }
 
@@ -644,20 +952,12 @@ function updateTab() {
     makeLineChart('ch-tendencia',
       state.trendData.map(d => d.dia),
       [
-        { label: 'RMS (g)',  data: state.trendData.map(d => d.rms),  borderColor: '#22c55e', borderWidth: 2,   pointRadius: 0, tension: 0.3 },
-        { label: 'Pico (g)', data: state.trendData.map(d => d.pico), borderColor: '#f59e0b', borderWidth: 1.5, pointRadius: 0, tension: 0.3 },
+        { label: 'RMS (g)',  data: state.trendData.map(d => d.rms),  borderColor: '#16A34A', borderWidth: 2,   pointRadius: 0, tension: 0.3 },
+        { label: 'Pico (g)', data: state.trendData.map(d => d.pico), borderColor: '#D97706', borderWidth: 1.5, pointRadius: 0, tension: 0.3 },
       ],
       {
-        scales: { x: { title: { display: true, text: 'Día', color: '#475569', font: { size: 10 } } },
-                  y: { title: { display: true, text: 'g',   color: '#475569', font: { size: 10 } } } },
-        plugins: {
-          annotation: {
-            annotations: {
-              alarm: { type: 'line', scaleID: 'y', value: hr * 2,   borderColor: '#f59e0b', borderWidth: 1, borderDash: [4,4], label: { content: 'Alarma', display: true, color: '#f59e0b', font: { size: 9 }, backgroundColor: 'transparent', position: 'end' } },
-              stop:  { type: 'line', scaleID: 'y', value: hr * 3.5, borderColor: '#ef4444', borderWidth: 1, borderDash: [4,4], label: { content: 'Paro',   display: true, color: '#ef4444', font: { size: 9 }, backgroundColor: 'transparent', position: 'end' } },
-            }
-          }
-        }
+        scales: { x: { title: { display: true, text: 'Día', color: '#9B9490', font: { size: 10 } } },
+                  y: { title: { display: true, text: 'g',   color: '#9B9490', font: { size: 10 } } } },
       }
     );
   }
@@ -666,11 +966,11 @@ function updateTab() {
     makeLineChart('ch-comparacion',
       fft300.map(d => +d.freq.toFixed(1)),
       [
-        { label: 'Sano',   data: fftH300.map(d => +d.mag.toFixed(5)), borderColor: '#334155', borderWidth: 1,   pointRadius: 0, tension: 0 },
-        { label: 'Actual', data: fft300.map(d => +d.mag.toFixed(5)),  borderColor: '#38bdf8', borderWidth: 1.5, pointRadius: 0, tension: 0 },
+        { label: 'Sano',   data: fftH300.map(d => +d.mag.toFixed(5)), borderColor: '#C8BFB0', borderWidth: 1,   pointRadius: 0, tension: 0 },
+        { label: 'Actual', data: fft300.map(d => +d.mag.toFixed(5)),  borderColor: '#2563EB', borderWidth: 1.5, pointRadius: 0, tension: 0 },
       ],
-      { scales: { x: { title: { display: true, text: 'Hz', color: '#475569', font: { size: 10 } } },
-                  y: { title: { display: true, text: 'g',  color: '#475569', font: { size: 10 } } } } }
+      { scales: { x: { title: { display: true, text: 'Hz', color: '#9B9490', font: { size: 10 } } },
+                  y: { title: { display: true, text: 'g',  color: '#9B9490', font: { size: 10 } } } } }
     );
   }
 }
@@ -689,14 +989,20 @@ function updateFaultButtons() {
   document.querySelectorAll('.fault-btn[data-fault]').forEach(btn => {
     const active = !state.quizMode && btn.dataset.fault === state.fault;
     btn.classList.toggle('active', active);
-    const color = FAULTS[btn.dataset.fault].color;
-    btn.style.color       = active ? color : '#94a3b8';
-    btn.style.borderColor = active ? color : '';
-    btn.style.background  = active ? 'var(--bg3)' : '';
+    if (!active) {
+      const color = FAULTS[btn.dataset.fault].color;
+      btn.style.color       = '';
+      btn.style.borderColor = '';
+      btn.querySelector('.dot').style.background = color;
+    } else {
+      btn.style.color       = '';
+      btn.style.borderColor = '';
+    }
   });
   const qb = document.getElementById('btn-quiz');
   qb.classList.toggle('active', state.quizMode);
-  qb.style.background = state.quizMode ? '#1a0d2e' : '';
+  if (state.quizMode) { qb.style.background = '#EDE9FE'; qb.style.color = '#7C3AED'; }
+  else { qb.style.background = ''; }
 }
 
 // ══════════════════════════════════════════════════════════
@@ -739,46 +1045,60 @@ function exportHTML() {
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Reporte — ${info.label}</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;margin:0;padding:0}body{background:#0a0e17;color:#c8d6e5;font-family:'IBM Plex Mono',monospace;padding:0}
-header{background:#060a10;border-bottom:1px solid #1e3a5f;padding:16px 28px;display:flex;justify-content:space-between;align-items:center}
-header h1{font-size:17px;font-weight:700;color:#e2e8f0}header small{font-size:10px;color:#38bdf8;letter-spacing:3px;display:block;margin-bottom:3px}
-.meta{font-size:10px;color:#475569;text-align:right;line-height:1.7}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#FAF7F2;color:#1C1C1C;font-family:'DM Mono',monospace;padding:0}
+header{background:#1A1A1A;color:#FAF7F2;padding:16px 28px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-family:'Syne',sans-serif;font-size:16px;font-weight:700}
+header small{font-size:9px;color:#8A8A8A;letter-spacing:3px;display:block;margin-bottom:3px;text-transform:uppercase}
+.meta{font-size:10px;color:#8A8A8A;text-align:right;line-height:1.8}
+.meta span{color:#BDBDBD}
 main{max-width:1100px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:18px}
-.banner{background:#0d1521;border:1px solid ${info.color};border-left:4px solid ${info.color};border-radius:6px;padding:14px 18px}
-.banner h2{color:${info.color};font-size:15px;margin-bottom:5px}.banner p{color:#94a3b8;font-size:12px}
+.banner{background:${info.bg};border:1.5px solid ${info.color};border-left:5px solid ${info.color};border-radius:6px;padding:14px 18px;display:flex;align-items:center;gap:14px}
+.banner-icon{font-size:22px}
+.banner h2{font-family:'Syne',sans-serif;color:${info.color};font-size:15px;margin-bottom:4px}
+.banner p{color:#6B6560;font-size:12px;font-family:'DM Sans',sans-serif}
 .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.metric{background:#060a10;border:1px solid #1e3a5f;border-radius:8px;padding:14px;text-align:center}
-.metric .val{font-size:22px;font-weight:700;color:#38bdf8}.metric .lbl{font-size:10px;color:#475569;letter-spacing:2px;margin-top:4px}
-.card{background:#060a10;border:1px solid #1e3a5f;border-radius:8px;padding:16px}
-.card h3{font-size:10px;letter-spacing:2px;color:#475569;margin-bottom:12px}
+.metric{background:#fff;border:1.5px solid #1A1A1A;border-radius:6px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
+.metric .val{font-family:'Syne',sans-serif;font-size:26px;font-weight:700;color:#1A1A1A}
+.metric .lbl{font-size:9px;color:#9B9490;letter-spacing:2px;text-transform:uppercase;margin-top:4px}
+.card{background:#fff;border:1.5px solid #1A1A1A;border-radius:6px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
+.card h3{font-size:9px;letter-spacing:2px;color:#9B9490;margin-bottom:12px;text-transform:uppercase;font-family:'DM Mono',monospace}
 .chart-wrap{position:relative;height:240px}
 .tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
-.tip{background:#060a10;border:1px solid #1e3a5f;border-left:3px solid ${info.color};border-radius:6px;padding:10px 14px;font-size:12px;line-height:1.6;color:#94a3b8}
-.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;font-size:11px;color:#64748b}
-.gloss span{color:#38bdf8}
-footer{text-align:center;font-size:10px;color:#334155;padding:18px;border-top:1px solid #1e3a5f}
+.tip{background:#fff;border:1.5px solid #C8BFB0;border-left:4px solid ${info.color};border-radius:6px;padding:10px 14px;font-size:12px;line-height:1.6;color:#2C2C2C;font-family:'DM Sans',sans-serif}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;font-size:11.5px;color:#6B6560;font-family:'DM Sans',sans-serif}
+.gloss span{color:#2563EB;font-family:'DM Mono',monospace;font-weight:500}
+footer{text-align:center;font-size:10px;color:#9B9490;padding:18px;border-top:1.5px solid #C8BFB0}
+@media print{body{background:white}}
 </style></head><body>
 <header>
-  <div><small>REPORTE DE ANÁLISIS DE VIBRACIONES</small><h1>⚙️ Bomba Centrífuga — ${info.label}</h1></div>
-  <div class="meta"><div>fs = 5000 Hz | N = 2048 pts</div><div>f_rot = 24.17 Hz | 1450 RPM</div><div>${new Date().toLocaleString('es-PE')}</div></div>
+  <div>
+    <small>Reporte de Análisis de Vibraciones</small>
+    <h1>⚙️ Bomba Centrífuga — ${info.label}</h1>
+  </div>
+  <div class="meta">
+    <div><span>fs</span> = 5000 Hz | <span>N</span> = 2048 pts</div>
+    <div><span>f_rot</span> = 24.17 Hz | 1450 RPM</div>
+    <div>${new Date().toLocaleString('es-PE')}</div>
+  </div>
 </header>
 <main>
-  <div class="banner"><h2>${info.label}</h2><p>${info.desc}</p></div>
+  <div class="banner"><div class="banner-icon">${info.icon}</div><div><h2>${info.label}</h2><p>${info.desc}</p></div></div>
   <div class="metrics">
     <div class="metric"><div class="val">${rv}</div><div class="lbl">RMS (g)</div></div>
-    <div class="metric"><div class="val">${pv}</div><div class="lbl">PICO (g)</div></div>
-    <div class="metric"><div class="val">${cf}</div><div class="lbl">CREST FACTOR</div></div>
+    <div class="metric"><div class="val">${pv}</div><div class="lbl">Pico (g)</div></div>
+    <div class="metric"><div class="val">${cf}</div><div class="lbl">Crest Factor</div></div>
   </div>
-  <div class="card"><h3>⏱ SEÑAL TEMPORAL — Amplitud (g) vs Tiempo (ms)</h3><div class="chart-wrap"><canvas id="c1"></canvas></div></div>
-  <div class="card"><h3>📊 ESPECTRO FFT — Amplitud (g) vs Frecuencia (Hz)</h3><div class="chart-wrap"><canvas id="c2"></canvas></div></div>
-  <div class="card"><h3>📈 TENDENCIA RMS/PICO — 30 días</h3><div class="chart-wrap"><canvas id="c3"></canvas></div></div>
-  <div class="card"><h3>🔍 COMPARACIÓN FFT — Actual vs Sano</h3><div class="chart-wrap"><canvas id="c4"></canvas></div></div>
-  <div><div style="font-size:10px;color:#475569;letter-spacing:2px;margin-bottom:10px">💡 PISTAS DE DIAGNÓSTICO</div>
+  <div class="card"><h3>⏱ Señal Temporal — Amplitud (g) vs Tiempo (ms)</h3><div class="chart-wrap"><canvas id="c1"></canvas></div></div>
+  <div class="card"><h3>📊 Espectro FFT — Amplitud (g) vs Frecuencia (Hz)</h3><div class="chart-wrap"><canvas id="c2"></canvas></div></div>
+  <div class="card"><h3>📈 Tendencia RMS/Pico — 30 días</h3><div class="chart-wrap"><canvas id="c3"></canvas></div></div>
+  <div class="card"><h3>🔍 Comparación FFT — Actual vs Sano</h3><div class="chart-wrap"><canvas id="c4"></canvas></div></div>
+  <div><div style="font-size:9px;color:#9B9490;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px">💡 Pistas de Diagnóstico</div>
     <div class="tips">${tips.map(t => `<div class="tip">${t}</div>`).join('')}</div>
   </div>
-  <div class="card"><h3>📚 GLOSARIO</h3>
+  <div class="card"><h3>📚 Glosario</h3>
     <div class="gloss">
       ${[['RMS','Valor cuadrático medio — nivel global'],['FFT','Transformada de Fourier — frecuencias'],['1x 2x 3x','Múltiplos de la freq. de rotación'],['BPFO','Freq. de paso de bolas, pista exterior'],['Crest Factor','Pico/RMS. Normal < 3'],['Banda ancha','Energía en todo el espectro']].map(([k,v])=>`<div><span>${k}</span> → ${v}</div>`).join('')}
     </div>
@@ -786,15 +1106,18 @@ footer{text-align:center;font-size:10px;color:#334155;padding:18px;border-top:1p
 </main>
 <footer>Analizador de Vibraciones — Bombas Centrífugas | Reporte educativo</footer>
 <script>
-const OPT={responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{labels:{color:'#94a3b8',font:{size:11}}},tooltip:{backgroundColor:'#0a0e17',borderColor:'#1e3a5f',borderWidth:1}},scales:{x:{ticks:{color:'#475569',font:{size:9},maxTicksLimit:12},grid:{color:'#0d1521'}},y:{ticks:{color:'#475569',font:{size:9}},grid:{color:'#0d1521'}}}};
+const OPT={responsive:true,maintainAspectRatio:false,animation:false,
+  plugins:{legend:{labels:{color:'#6B6560',font:{family:"'DM Mono'",size:11},usePointStyle:true}},tooltip:{backgroundColor:'#1A1A1A',borderColor:'#3D3D3D',borderWidth:1}},
+  scales:{x:{ticks:{color:'#9B9490',font:{size:9},maxTicksLimit:12},grid:{color:'#EDE6D9'},border:{color:'#C8BFB0'}},
+          y:{ticks:{color:'#9B9490',font:{size:9}},grid:{color:'#EDE6D9'},border:{color:'#C8BFB0'}}}};
 const td=${JSON.stringify(timeSlice)};
 const fd=${JSON.stringify(fft300)};
 const fh=${JSON.stringify(fftH300)};
 const tr=${JSON.stringify(state.trendData)};
-new Chart(document.getElementById('c1').getContext('2d'),{type:'line',data:{labels:td.map(d=>d.t),datasets:[{label:'Amplitud',data:td.map(d=>d.amp),borderColor:'#38bdf8',borderWidth:1.5,pointRadius:0,tension:0.1}]},options:OPT});
-new Chart(document.getElementById('c2').getContext('2d'),{type:'line',data:{labels:fd.map(d=>d.freq),datasets:[{label:'Magnitud',data:fd.map(d=>d.mag),borderColor:'#38bdf8',borderWidth:1,pointRadius:0}]},options:OPT});
-new Chart(document.getElementById('c3').getContext('2d'),{type:'line',data:{labels:tr.map(d=>d.dia),datasets:[{label:'RMS',data:tr.map(d=>d.rms),borderColor:'#22c55e',borderWidth:2,pointRadius:0,tension:0.3},{label:'Pico',data:tr.map(d=>d.pico),borderColor:'#f59e0b',borderWidth:1.5,pointRadius:0,tension:0.3}]},options:OPT});
-new Chart(document.getElementById('c4').getContext('2d'),{type:'line',data:{labels:fd.map(d=>d.freq),datasets:[{label:'Sano',data:fh.map(d=>d.mag),borderColor:'#334155',borderWidth:1,pointRadius:0},{label:'Actual',data:fd.map(d=>d.mag),borderColor:'#38bdf8',borderWidth:1.5,pointRadius:0}]},options:OPT});
+new Chart(document.getElementById('c1').getContext('2d'),{type:'line',data:{labels:td.map(d=>d.t),datasets:[{label:'Amplitud',data:td.map(d=>d.amp),borderColor:'#2563EB',borderWidth:1.5,pointRadius:0,tension:0.1}]},options:OPT});
+new Chart(document.getElementById('c2').getContext('2d'),{type:'line',data:{labels:fd.map(d=>d.freq),datasets:[{label:'Magnitud',data:fd.map(d=>d.mag),borderColor:'#2563EB',borderWidth:1,pointRadius:0}]},options:OPT});
+new Chart(document.getElementById('c3').getContext('2d'),{type:'line',data:{labels:tr.map(d=>d.dia),datasets:[{label:'RMS',data:tr.map(d=>d.rms),borderColor:'#16A34A',borderWidth:2,pointRadius:0,tension:0.3},{label:'Pico',data:tr.map(d=>d.pico),borderColor:'#D97706',borderWidth:1.5,pointRadius:0,tension:0.3}]},options:OPT});
+new Chart(document.getElementById('c4').getContext('2d'),{type:'line',data:{labels:fd.map(d=>d.freq),datasets:[{label:'Sano',data:fh.map(d=>d.mag),borderColor:'#C8BFB0',borderWidth:1,pointRadius:0},{label:'Actual',data:fd.map(d=>d.mag),borderColor:'#2563EB',borderWidth:1.5,pointRadius:0}]},options:OPT});
 <\/script>
 </body></html>`;
 
@@ -826,21 +1149,14 @@ document.querySelectorAll('.fault-btn[data-fault]').forEach(btn => {
   });
 });
 
-// Quiz button
 document.getElementById('btn-quiz').addEventListener('click', startQuiz);
-
-// Tab buttons
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => { state.tab = btn.dataset.tab; updateTab(); });
 });
-
-// Regen
 document.getElementById('btn-regen').addEventListener('click', renderAll);
-
-// Export
 document.getElementById('btn-export').addEventListener('click', exportHTML);
+document.getElementById('btn-pdf').addEventListener('click', () => window.print());
 
-// Boot
 renderAll();
 </script>
 </body>
