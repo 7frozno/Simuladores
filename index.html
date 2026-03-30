@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Analizador de Vibraciones — Bombas Centrífugas</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600;700&family=IBM+Plex+Sans:wght@300;500;700&display=swap" rel="stylesheet">
+
+<style>
+/* ── Reset & Base ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:       #0a0e17;
+  --bg2:      #060a10;
+  --bg3:      #0d1521;
+  --border:   #1e3a5f;
+  --accent:   #38bdf8;
+  --text:     #c8d6e5;
+  --muted:    #475569;
+  --dimmed:   #334155;
+  --green:    #22c55e;
+  --yellow:   #f59e0b;
+  --orange:   #f97316;
+  --red:      #ef4444;
+  --purple:   #a855f7;
+  --font-mono: 'IBM Plex Mono', monospace;
+  --font-sans: 'IBM Plex Sans', sans-serif;
+}
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-mono); font-size: 13px; }
+::-webkit-scrollbar { width: 4px; background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+button { cursor: pointer; font-family: var(--font-mono); }
+
+/* ── Layout ────────────────────────────────────────────────── */
+#app { display: flex; flex-direction: column; min-height: 100vh; }
+
+header {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+header .title-block small { font-size: 10px; color: var(--accent); letter-spacing: 3px; display: block; margin-bottom: 3px; }
+header h1 { font-family: var(--font-sans); font-size: 18px; font-weight: 700; color: #e2e8f0; }
+header .header-right { display: flex; align-items: center; gap: 16px; }
+header .meta { font-size: 10px; color: var(--muted); text-align: right; line-height: 1.7; }
+
+.body-grid {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ── Sidebar ───────────────────────────────────────────────── */
+#sidebar {
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+.section-label { font-size: 10px; color: var(--muted); letter-spacing: 2px; margin-bottom: 2px; margin-top: 4px; }
+.fault-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  text-align: left;
+  font-size: 12px;
+  color: #94a3b8;
+  transition: all 0.15s;
+  width: 100%;
+}
+.fault-btn:hover { border-color: var(--accent); color: var(--text); }
+.fault-btn.active { background: var(--bg3); }
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 6px 0; }
+
+.metrics-section { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); }
+.metric-row { margin-bottom: 10px; }
+.metric-row .metric-header { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+.metric-bar { background: var(--bg3); border-radius: 2px; height: 4px; }
+.metric-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease, background 0.3s; }
+
+.btn-regen {
+  background: var(--bg3);
+  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 11px;
+  width: 100%;
+  transition: background 0.15s;
+}
+.btn-regen:hover { background: var(--border); }
+
+/* ── Main Panel ────────────────────────────────────────────── */
+#main {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+/* Banner */
+#banner {
+  background: var(--bg3);
+  border-radius: 6px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border);
+  animation: fadeIn 0.3s;
+}
+#banner h2 { font-size: 14px; margin-bottom: 4px; }
+#banner p  { font-size: 12px; color: #94a3b8; }
+
+/* Quiz answers */
+#quiz-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.quiz-opt {
+  padding: 7px 14px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  color: #94a3b8;
+  transition: all 0.15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--text); }
+.quiz-opt.correct  { border-color: var(--green) !important; background: #052e16; color: var(--green); }
+.quiz-opt.wrong    { border-color: var(--red) !important;   background: #2d0a0a; color: var(--red); }
+.quiz-opt.fade-out { opacity: 0.3; }
+.quiz-opt:disabled { cursor: default; }
+#btn-new-quiz {
+  padding: 7px 14px; font-size: 12px; border-radius: 6px;
+  border: 1px solid var(--purple); background: #1a0d2e; color: var(--purple);
+}
+
+/* Tabs */
+.tabs { display: flex; border-bottom: 1px solid var(--border); }
+.tab-btn {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  padding: 8px 16px;
+  font-size: 12px;
+  margin-bottom: -1px;
+  transition: color 0.15s, border-color 0.15s;
+}
+.tab-btn:hover  { color: #7dd3fc; }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* Chart card */
+.chart-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+}
+.chart-note { font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+.chart-wrap { position: relative; height: 260px; }
+.freq-tags { display: flex; gap: 14px; margin-top: 8px; font-size: 10px; flex-wrap: wrap; }
+
+/* Tips */
+#tips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.tip-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #94a3b8;
+  animation: fadeIn 0.3s;
+}
+
+/* Glossary */
+.gloss-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+.gloss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; font-size: 11px; color: #64748b; }
+.gloss-grid .key { color: var(--accent); }
+
+/* Export btn */
+.btn-export {
+  background: var(--bg3);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 12px;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.btn-export:hover { background: var(--border); }
+
+@keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="title-block">
+      <small>SISTEMA DE ENTRENAMIENTO</small>
+      <h1>⚙️ Analizador de Vibraciones — Bombas Centrífugas</h1>
+    </div>
+    <div class="header-right">
+      <div class="meta">
+        <div>fs = 5000 Hz | N = 2048 pts</div>
+        <div>f_rot = 24.17 Hz | 1450 RPM</div>
+      </div>
+      <button class="btn-export" id="btn-export">💾 Exportar HTML</button>
+    </div>
+  </header>
+
+  <div class="body-grid">
+
+    <!-- SIDEBAR -->
+    <div id="sidebar">
+      <div class="section-label">MODO DE ANÁLISIS</div>
+      <button class="fault-btn active" data-fault="sano"          style="color:var(--green)">🟢 Sano</button>
+      <button class="fault-btn"        data-fault="desbalance"    style="--fc:var(--yellow)">🟡 Desbalance</button>
+      <button class="fault-btn"        data-fault="desalineamiento" style="--fc:var(--orange)">🟠 Desalineamiento</button>
+      <button class="fault-btn"        data-fault="rodamiento"    style="--fc:var(--red)">🔴 Falla de Rodamiento</button>
+      <button class="fault-btn"        data-fault="cavitacion"    style="--fc:var(--purple)">🔴 Cavitación</button>
+
+      <hr class="divider">
+      <div class="section-label">MODO QUIZ</div>
+      <button class="fault-btn" id="btn-quiz" style="color:var(--purple);border-color:var(--purple)">🎯 Adivina la Falla</button>
+
+      <!-- Metrics -->
+      <div class="metrics-section">
+        <div class="section-label">MÉTRICAS ACTUALES</div>
+        <div class="metric-row">
+          <div class="metric-header"><span>RMS</span><span id="m-rms" style="color:var(--green)">—</span></div>
+          <div class="metric-bar"><div class="metric-fill" id="m-rms-bar" style="width:20%;background:var(--green)"></div></div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-header"><span>PICO</span><span id="m-peak" style="color:var(--green)">—</span></div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-header"><span>CREST</span><span id="m-crest" style="color:var(--green)">—</span></div>
+        </div>
+      </div>
+
+      <button class="btn-regen" id="btn-regen">🔄 Regenerar señal</button>
+    </div>
+
+    <!-- MAIN -->
+    <div id="main">
+
+      <!-- Banner -->
+      <div id="banner">
+        <h2 id="banner-title">🟢 Sano</h2>
+        <p id="banner-desc">Bomba en condición normal. Vibración baja y estable, dominada por la frecuencia de rotación.</p>
+      </div>
+
+      <!-- Quiz row (hidden by default) -->
+      <div id="quiz-row" style="display:none"></div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="tiempo">⏱ Señal Temporal</button>
+        <button class="tab-btn"        data-tab="fft">📊 Espectro FFT</button>
+        <button class="tab-btn"        data-tab="tendencia">📈 Tendencia RMS/Pico</button>
+        <button class="tab-btn"        data-tab="comparacion">🔍 Comparación</button>
+      </div>
+
+      <!-- Chart panels -->
+      <div class="chart-card">
+
+        <div id="panel-tiempo">
+          <p class="chart-note">Amplitud (g) vs Tiempo (ms) — primeros 100 ms de la señal capturada</p>
+          <div class="chart-wrap"><canvas id="ch-tiempo"></canvas></div>
+        </div>
+
+        <div id="panel-fft" style="display:none">
+          <p class="chart-note">Amplitud (g) vs Frecuencia (Hz) — líneas verticales: referencias de frecuencia</p>
+          <div class="chart-wrap"><canvas id="ch-fft"></canvas></div>
+          <div class="freq-tags" id="freq-tags"></div>
+        </div>
+
+        <div id="panel-tendencia" style="display:none">
+          <p class="chart-note">Evolución de indicadores en 30 días (simulado). Falla incipiente → grave</p>
+          <div class="chart-wrap"><canvas id="ch-tendencia"></canvas></div>
+        </div>
+
+        <div id="panel-comparacion" style="display:none">
+          <p class="chart-note">Espectro FFT: Señal actual (azul) vs Estado sano (gris)</p>
+          <div class="chart-wrap"><canvas id="ch-comparacion"></canvas></div>
+        </div>
+
+      </div>
+
+      <!-- Tips -->
+      <div id="tips-grid"></div>
+
+      <!-- Glossary -->
+      <div class="gloss-card">
+        <div class="section-label" style="margin-bottom:10px">📚 GLOSARIO RÁPIDO</div>
+        <div class="gloss-grid" id="glossary"></div>
+      </div>
+
+    </div><!-- /main -->
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════════════════════
+const FS    = 5000;
+const N     = 2048;
+const F_ROT = 24.17;
+const BPFO  = 0.4 * 8 * F_ROT;
+const BPFI  = 0.6 * 8 * F_ROT;
+
+const REF_LINES = [
+  { freq: F_ROT,       label: '1x',   color: '#f59e0b' },
+  { freq: 2 * F_ROT,   label: '2x',   color: '#f59e0b' },
+  { freq: 3 * F_ROT,   label: '3x',   color: '#f59e0b' },
+  { freq: BPFO,        label: 'BPFO', color: '#f97316' },
+  { freq: BPFI,        label: 'BPFI', color: '#f97316' },
+];
+
+const FAULTS = {
+  sano:           { label: '🟢 Sano',               color: '#22c55e', alert: 'normal',  desc: 'Bomba en condición normal. Vibración baja y estable, dominada por la frecuencia de rotación.' },
+  desbalance:     { label: '🟡 Desbalance',          color: '#f59e0b', alert: 'warning', desc: 'Masa desigual en el impulsor. Genera vibración dominante exactamente a 1× RPM.' },
+  desalineamiento:{ label: '🟠 Desalineamiento',     color: '#f97316', alert: 'warning', desc: 'Ejes no alineados entre bomba y motor. Aparecen componentes a 2× y 3× RPM.' },
+  rodamiento:     { label: '🔴 Falla de Rodamiento', color: '#ef4444', alert: 'danger',  desc: 'Defecto en pista exterior del rodamiento (BPFO). Aparecen impulsos y frecuencias características.' },
+  cavitacion:     { label: '🔴 Cavitación',          color: '#a855f7', alert: 'danger',  desc: 'Formación y colapso de burbujas. Genera ruido de banda ancha y clics aleatorios de alta amplitud.' },
+};
+
+const TIPS = {
+  sano:           ['📏 El nivel de RMS es bajo y estable — señal de salud normal.','📊 En el espectro solo ves 1× RPM (24 Hz) de baja amplitud.','✅ Patrón esperado: un pico limpio y pequeño en la frecuencia de rotación.'],
+  desbalance:     ['⚠️ El pico a 1× RPM (24 Hz) es MUY alto — sello clásico de desbalance.','📏 El RMS aumentó significativamente respecto al estado sano.','🔧 Solución: balanceo dinámico del impulsor.','💡 REGLA: Desbalance → pico dominante a exactamente 1× RPM.'],
+  desalineamiento:['⚠️ Picos fuertes a 2× RPM (48 Hz) y 3× RPM (72 Hz) son sello de desalineamiento.','📊 La relación 2×/1× > 0.5 indica problema de alineación.','🔧 Solución: alineación láser del acoplamiento.','💡 REGLA: Desalineamiento → múltiplos de RPM (2×, 3× son los más fuertes).'],
+  rodamiento:     ['⚠️ Pico a ~77 Hz (BPFO) = frecuencia de paso de bolas, pista exterior.','📊 El espectro muestra bandas laterales alrededor del pico BPFO.','🚨 Los impulsos en la señal de tiempo son clave para identificar esta falla.','💡 REGLA: Rodamiento → frecuencias NO síncronas (no múltiplos enteros de RPM).'],
+  cavitacion:     ['🚨 El espectro es muy ruidoso — energía distribuida en muchas frecuencias.','📊 Los picos aleatorios de alta amplitud = burbujas colapsando.','⚠️ La cavitación causa daño severo al impulsor si no se corrige.','💡 REGLA: Cavitación → ruido de banda ancha + picos aleatorios de alta magnitud.'],
+};
+
+const GLOSSARY = [
+  ['RMS',          'Valor cuadrático medio — nivel global de vibración'],
+  ['FFT',          'Transformada de Fourier — descompone la señal en frecuencias'],
+  ['1x, 2x, 3x',  'Múltiplos de la frecuencia de rotación'],
+  ['BPFO',         'Freq. de paso de bolas, pista exterior del rodamiento'],
+  ['Crest Factor', 'Pico/RMS → detecta impactos. Normal < 3'],
+  ['Banda ancha',  'Energía distribuida en todo el espectro'],
+];
+
+// ══════════════════════════════════════════════════════════
+// SIGNAL MATH
+// ══════════════════════════════════════════════════════════
+function randn() {
+  let u = 0, v = 0;
+  while (!u) u = Math.random();
+  while (!v) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+function generateSignal(fault, severity = 1) {
+  const t   = Array.from({ length: N }, (_, i) => i / FS);
+  const sig = t.map(ti => {
+    const noise = randn() * 0.05;
+    const base  = 0.3 * Math.sin(2 * Math.PI * F_ROT * ti);
+    switch (fault) {
+      case 'sano':
+        return base + noise;
+      case 'desbalance':
+        return (0.8 + severity * 0.6) * Math.sin(2 * Math.PI * F_ROT * ti)
+             + 0.1 * Math.sin(2 * Math.PI * 2 * F_ROT * ti) + noise;
+      case 'desalineamiento':
+        return 0.3  * Math.sin(2 * Math.PI * F_ROT * ti)
+             + (0.6 + severity * 0.5) * Math.sin(2 * Math.PI * 2 * F_ROT * ti)
+             + (0.3 + severity * 0.2) * Math.sin(2 * Math.PI * 3 * F_ROT * ti) + noise;
+      case 'rodamiento': {
+        const bpfo_comp = (0.5 + severity * 0.5)
+          * Math.sin(2 * Math.PI * BPFO * ti)
+          * (1 + 0.4 * Math.sin(2 * Math.PI * F_ROT * ti));
+        const impulse = Math.random() < (0.005 + severity * 0.01)
+          ? severity * 0.8 * Math.exp(-(ti * 500 % 1) * 50) * randn() : 0;
+        return base + bpfo_comp + impulse + noise * (1 + severity);
+      }
+      case 'cavitacion': {
+        const burst  = Math.sin(2 * Math.PI * F_ROT * ti) * 0.3;
+        const broad  = randn() * (0.2 + severity * 0.5);
+        const clicks = Math.random() < (0.02 + severity * 0.04) ? randn() * severity * 1.5 : 0;
+        return burst + broad + clicks;
+      }
+      default: return base + noise;
+    }
+  });
+  return { t, sig };
+}
+
+// Cooley-Tukey FFT
+function fftRec(sig) {
+  const n = sig.length;
+  if (n <= 1) return sig.map(v => ({ re: v, im: 0 }));
+  const even = fftRec(sig.filter((_, i) => i % 2 === 0));
+  const odd  = fftRec(sig.filter((_, i) => i % 2 !== 0));
+  const out  = Array(n);
+  for (let k = 0; k < n / 2; k++) {
+    const angle = -2 * Math.PI * k / n;
+    const re = Math.cos(angle) * odd[k].re - Math.sin(angle) * odd[k].im;
+    const im = Math.cos(angle) * odd[k].im + Math.sin(angle) * odd[k].re;
+    out[k]       = { re: even[k].re + re, im: even[k].im + im };
+    out[k + n/2] = { re: even[k].re - re, im: even[k].im - im };
+  }
+  return out;
+}
+function computeFFT(sig) {
+  const half = sig.length / 2;
+  return fftRec(sig).slice(0, half).map((c, i) => ({
+    freq: i * FS / sig.length,
+    mag:  Math.sqrt(c.re * c.re + c.im * c.im) / (sig.length / 2),
+  }));
+}
+
+function rmsVal(arr)  { return Math.sqrt(arr.reduce((s, v) => s + v * v, 0) / arr.length); }
+function peakVal(arr) { return Math.max(...arr.map(Math.abs)); }
+
+function buildTrend(fault) {
+  return Array.from({ length: 30 }, (_, d) => {
+    const { sig: hs } = generateSignal('sano');
+    const { sig: fs } = generateSignal(fault, Math.min(d / 20, 1));
+    const blended = d < 10 ? hs : fs.map((v, i) => v * ((d - 10) / 20) + hs[i] * (1 - (d - 10) / 20));
+    const src = fault === 'sano' ? hs : blended;
+    return { dia: d + 1, rms: +rmsVal(src).toFixed(4), pico: +peakVal(src).toFixed(4) };
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+// CHART HELPERS
+// ══════════════════════════════════════════════════════════
+const CHART_DEFAULTS = {
+  responsive: true,
+  maintainAspectRatio: false,
+  animation: false,
+  plugins: {
+    legend: { labels: { color: '#94a3b8', font: { family: "'IBM Plex Mono'", size: 11 }, boxWidth: 14 } },
+    tooltip: { bodyFont: { family: "'IBM Plex Mono'", size: 11 }, titleFont: { family: "'IBM Plex Mono'" }, backgroundColor: '#0a0e17', borderColor: '#1e3a5f', borderWidth: 1 },
+  },
+  scales: {
+    x: { ticks: { color: '#475569', font: { size: 9 }, maxTicksLimit: 12 }, grid: { color: '#0d1521' } },
+    y: { ticks: { color: '#475569', font: { size: 9 } }, grid: { color: '#0d1521' } },
+  },
+};
+
+let charts = {};
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function makeLineChart(id, labels, datasets, extraOpts = {}) {
+  destroyChart(id);
+  const ctx = document.getElementById(id).getContext('2d');
+  charts[id] = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: deepMerge(JSON.parse(JSON.stringify(CHART_DEFAULTS)), extraOpts),
+  });
+}
+
+function deepMerge(a, b) {
+  for (const k in b) {
+    if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) {
+      a[k] = a[k] || {};
+      deepMerge(a[k], b[k]);
+    } else { a[k] = b[k]; }
+  }
+  return a;
+}
+
+function refLineAnnotations(color = '#1e3a5f') {
+  const ann = {};
+  REF_LINES.forEach((r, i) => {
+    ann[`ref${i}`] = {
+      type: 'line', scaleID: 'x',
+      value: +r.freq.toFixed(1),
+      borderColor: r.color || color,
+      borderWidth: 1,
+      borderDash: [4, 4],
+      label: { content: r.label, display: true, color: r.color || color, font: { size: 9 }, position: 'start', backgroundColor: 'transparent' },
+    };
+  });
+  return ann;
+}
+
+// ══════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════
+let state = {
+  fault:      'sano',
+  tab:        'tiempo',
+  quizMode:   false,
+  quizFault:  null,
+  quizDone:   false,
+  sig:        null,
+  t:          null,
+  healthySig: null,
+  fftData:    null,
+  fftHealthy: null,
+  trendData:  null,
+};
+
+// ══════════════════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════════════════
+function regenerate() {
+  const fault = state.quizMode ? state.quizFault : state.fault;
+  const { t, sig } = generateSignal(fault);
+  const { sig: hs }  = generateSignal('sano');
+  state.t         = t;
+  state.sig       = sig;
+  state.healthySig= hs;
+  state.fftData   = computeFFT(sig);
+  state.fftHealthy= computeFFT(hs);
+  state.trendData = buildTrend(fault);
+}
+
+function updateMetrics() {
+  const rv = +rmsVal(state.sig).toFixed(4);
+  const pv = +peakVal(state.sig).toFixed(4);
+  const cf = +(pv / rv).toFixed(2);
+  const hr = +rmsVal(state.healthySig).toFixed(4);
+
+  const col = rv > hr * 3 ? 'var(--red)' : rv > hr * 1.5 ? 'var(--yellow)' : 'var(--green)';
+  document.getElementById('m-rms').textContent   = rv + ' g';
+  document.getElementById('m-rms').style.color   = col;
+  document.getElementById('m-peak').textContent  = pv + ' g';
+  document.getElementById('m-crest').textContent = cf;
+  const pct = Math.min((rv / (hr * 3)) * 100, 100).toFixed(1);
+  document.getElementById('m-rms-bar').style.width      = pct + '%';
+  document.getElementById('m-rms-bar').style.background = col;
+}
+
+function updateBanner() {
+  const banner = document.getElementById('banner');
+  const fault  = state.quizMode ? (state.quizDone ? state.quizFault : null) : state.fault;
+  const info   = fault ? FAULTS[fault] : null;
+  const alertColors = { normal: '#22c55e', warning: '#f59e0b', danger: '#ef4444' };
+  const c = info ? alertColors[info.alert] : '#38bdf8';
+  banner.style.borderLeftColor  = c;
+  banner.style.borderColor      = c;
+  document.getElementById('banner-title').style.color = c;
+
+  if (state.quizMode && !state.quizDone) {
+    document.getElementById('banner-title').textContent = '❓ Modo Quiz — Analiza los gráficos y determina la falla';
+    document.getElementById('banner-desc').textContent  = 'Observa la señal temporal, el espectro FFT y la tendencia. Luego elige tu diagnóstico.';
+  } else if (info) {
+    document.getElementById('banner-title').textContent = info.label;
+    document.getElementById('banner-desc').textContent  = info.desc;
+  }
+}
+
+function updateQuizRow() {
+  const row = document.getElementById('quiz-row');
+  if (!state.quizMode) { row.style.display = 'none'; return; }
+  row.style.display = 'flex';
+  row.innerHTML = '';
+  Object.entries(FAULTS).forEach(([key, f]) => {
+    const btn = document.createElement('button');
+    btn.className   = 'quiz-opt';
+    btn.textContent = f.label;
+    btn.style.color = f.color;
+    if (state.quizDone) {
+      btn.disabled = true;
+      if (key === state.quizFault)          btn.classList.add('correct');
+      else if (key === state.quizGuess)     btn.classList.add('wrong');
+      else                                  btn.classList.add('fade-out');
+    } else {
+      btn.addEventListener('click', () => submitQuizGuess(key));
+    }
+    row.appendChild(btn);
+  });
+  if (state.quizDone) {
+    const nb = document.createElement('button');
+    nb.id = 'btn-new-quiz'; nb.textContent = '↺ Nueva pregunta';
+    nb.addEventListener('click', startQuiz);
+    row.appendChild(nb);
+  }
+}
+
+function updateTips() {
+  const grid  = document.getElementById('tips-grid');
+  const fault = state.quizMode ? (state.quizDone ? state.quizFault : null) : state.fault;
+  if (!fault) { grid.innerHTML = ''; return; }
+  const tips  = TIPS[fault];
+  const color = FAULTS[fault].color;
+  grid.innerHTML = tips.map(t =>
+    `<div class="tip-card" style="border-left-color:${color}">${t}</div>`
+  ).join('');
+}
+
+function updateTab() {
+  ['tiempo','fft','tendencia','comparacion'].forEach(id => {
+    document.getElementById('panel-' + id).style.display = id === state.tab ? '' : 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+
+  const fft300  = state.fftData.filter(d => d.freq <= 300);
+  const fftH300 = state.fftHealthy.filter(d => d.freq <= 300);
+
+  if (state.tab === 'tiempo') {
+    const slice = state.t.slice(0, 512);
+    makeLineChart('ch-tiempo',
+      slice.map(v => +(v * 1000).toFixed(2)),
+      [{ label: 'Amplitud', data: state.sig.slice(0, 512).map(v => +v.toFixed(4)),
+         borderColor: '#38bdf8', borderWidth: 1.5, pointRadius: 0, tension: 0.1 }],
+      { scales: { x: { title: { display: true, text: 'ms', color: '#475569', font: { size: 10 } } },
+                  y: { title: { display: true, text: 'g',  color: '#475569', font: { size: 10 } } } } }
+    );
+  }
+
+  if (state.tab === 'fft') {
+    makeLineChart('ch-fft',
+      fft300.map(d => +d.freq.toFixed(1)),
+      [{ label: 'Magnitud', data: fft300.map(d => +d.mag.toFixed(5)),
+         borderColor: '#38bdf8', borderWidth: 1, pointRadius: 0, tension: 0 }],
+      { scales: { x: { title: { display: true, text: 'Hz', color: '#475569', font: { size: 10 } } },
+                  y: { title: { display: true, text: 'g',  color: '#475569', font: { size: 10 } } } } }
+    );
+    const tags = document.getElementById('freq-tags');
+    tags.innerHTML = REF_LINES.map(r =>
+      `<span style="color:${r.color}">${r.label} = ${r.freq.toFixed(1)} Hz</span>`
+    ).join('');
+  }
+
+  if (state.tab === 'tendencia') {
+    const hr = +rmsVal(state.healthySig).toFixed(4);
+    makeLineChart('ch-tendencia',
+      state.trendData.map(d => d.dia),
+      [
+        { label: 'RMS (g)',  data: state.trendData.map(d => d.rms),  borderColor: '#22c55e', borderWidth: 2,   pointRadius: 0, tension: 0.3 },
+        { label: 'Pico (g)', data: state.trendData.map(d => d.pico), borderColor: '#f59e0b', borderWidth: 1.5, pointRadius: 0, tension: 0.3 },
+      ],
+      {
+        scales: { x: { title: { display: true, text: 'Día', color: '#475569', font: { size: 10 } } },
+                  y: { title: { display: true, text: 'g',   color: '#475569', font: { size: 10 } } } },
+        plugins: {
+          annotation: {
+            annotations: {
+              alarm: { type: 'line', scaleID: 'y', value: hr * 2,   borderColor: '#f59e0b', borderWidth: 1, borderDash: [4,4], label: { content: 'Alarma', display: true, color: '#f59e0b', font: { size: 9 }, backgroundColor: 'transparent', position: 'end' } },
+              stop:  { type: 'line', scaleID: 'y', value: hr * 3.5, borderColor: '#ef4444', borderWidth: 1, borderDash: [4,4], label: { content: 'Paro',   display: true, color: '#ef4444', font: { size: 9 }, backgroundColor: 'transparent', position: 'end' } },
+            }
+          }
+        }
+      }
+    );
+  }
+
+  if (state.tab === 'comparacion') {
+    makeLineChart('ch-comparacion',
+      fft300.map(d => +d.freq.toFixed(1)),
+      [
+        { label: 'Sano',   data: fftH300.map(d => +d.mag.toFixed(5)), borderColor: '#334155', borderWidth: 1,   pointRadius: 0, tension: 0 },
+        { label: 'Actual', data: fft300.map(d => +d.mag.toFixed(5)),  borderColor: '#38bdf8', borderWidth: 1.5, pointRadius: 0, tension: 0 },
+      ],
+      { scales: { x: { title: { display: true, text: 'Hz', color: '#475569', font: { size: 10 } } },
+                  y: { title: { display: true, text: 'g',  color: '#475569', font: { size: 10 } } } } }
+    );
+  }
+}
+
+function renderAll() {
+  regenerate();
+  updateMetrics();
+  updateBanner();
+  updateQuizRow();
+  updateTips();
+  updateTab();
+  updateFaultButtons();
+}
+
+function updateFaultButtons() {
+  document.querySelectorAll('.fault-btn[data-fault]').forEach(btn => {
+    const active = !state.quizMode && btn.dataset.fault === state.fault;
+    btn.classList.toggle('active', active);
+    const color = FAULTS[btn.dataset.fault].color;
+    btn.style.color       = active ? color : '#94a3b8';
+    btn.style.borderColor = active ? color : '';
+    btn.style.background  = active ? 'var(--bg3)' : '';
+  });
+  const qb = document.getElementById('btn-quiz');
+  qb.classList.toggle('active', state.quizMode);
+  qb.style.background = state.quizMode ? '#1a0d2e' : '';
+}
+
+// ══════════════════════════════════════════════════════════
+// QUIZ
+// ══════════════════════════════════════════════════════════
+function startQuiz() {
+  const keys = Object.keys(FAULTS);
+  state.quizMode  = true;
+  state.quizFault = keys[Math.floor(Math.random() * keys.length)];
+  state.quizDone  = false;
+  state.quizGuess = null;
+  renderAll();
+}
+
+function submitQuizGuess(key) {
+  state.quizGuess = key;
+  state.quizDone  = true;
+  updateQuizRow();
+  updateBanner();
+  updateTips();
+}
+
+// ══════════════════════════════════════════════════════════
+// EXPORT HTML
+// ══════════════════════════════════════════════════════════
+function exportHTML() {
+  const fault   = state.quizMode ? (state.quizFault || 'sano') : state.fault;
+  const info    = FAULTS[fault];
+  const tips    = TIPS[fault];
+  const rv      = +rmsVal(state.sig).toFixed(4);
+  const pv      = +peakVal(state.sig).toFixed(4);
+  const cf      = +(pv / rv).toFixed(2);
+
+  const timeSlice = state.t.slice(0, 512).map((v, i) => ({ t: +(v * 1000).toFixed(2), amp: +state.sig[i].toFixed(4) }));
+  const fft300    = state.fftData.filter(d => d.freq <= 300).map(d => ({ freq: +d.freq.toFixed(1), mag: +d.mag.toFixed(5) }));
+  const fftH300   = state.fftHealthy.filter(d => d.freq <= 300).map(d => ({ freq: +d.freq.toFixed(1), mag: +d.mag.toFixed(5) }));
+
+  const html = `<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Reporte — ${info.label}</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{background:#0a0e17;color:#c8d6e5;font-family:'IBM Plex Mono',monospace;padding:0}
+header{background:#060a10;border-bottom:1px solid #1e3a5f;padding:16px 28px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:17px;font-weight:700;color:#e2e8f0}header small{font-size:10px;color:#38bdf8;letter-spacing:3px;display:block;margin-bottom:3px}
+.meta{font-size:10px;color:#475569;text-align:right;line-height:1.7}
+main{max-width:1100px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:18px}
+.banner{background:#0d1521;border:1px solid ${info.color};border-left:4px solid ${info.color};border-radius:6px;padding:14px 18px}
+.banner h2{color:${info.color};font-size:15px;margin-bottom:5px}.banner p{color:#94a3b8;font-size:12px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.metric{background:#060a10;border:1px solid #1e3a5f;border-radius:8px;padding:14px;text-align:center}
+.metric .val{font-size:22px;font-weight:700;color:#38bdf8}.metric .lbl{font-size:10px;color:#475569;letter-spacing:2px;margin-top:4px}
+.card{background:#060a10;border:1px solid #1e3a5f;border-radius:8px;padding:16px}
+.card h3{font-size:10px;letter-spacing:2px;color:#475569;margin-bottom:12px}
+.chart-wrap{position:relative;height:240px}
+.tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.tip{background:#060a10;border:1px solid #1e3a5f;border-left:3px solid ${info.color};border-radius:6px;padding:10px 14px;font-size:12px;line-height:1.6;color:#94a3b8}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;font-size:11px;color:#64748b}
+.gloss span{color:#38bdf8}
+footer{text-align:center;font-size:10px;color:#334155;padding:18px;border-top:1px solid #1e3a5f}
+</style></head><body>
+<header>
+  <div><small>REPORTE DE ANÁLISIS DE VIBRACIONES</small><h1>⚙️ Bomba Centrífuga — ${info.label}</h1></div>
+  <div class="meta"><div>fs = 5000 Hz | N = 2048 pts</div><div>f_rot = 24.17 Hz | 1450 RPM</div><div>${new Date().toLocaleString('es-PE')}</div></div>
+</header>
+<main>
+  <div class="banner"><h2>${info.label}</h2><p>${info.desc}</p></div>
+  <div class="metrics">
+    <div class="metric"><div class="val">${rv}</div><div class="lbl">RMS (g)</div></div>
+    <div class="metric"><div class="val">${pv}</div><div class="lbl">PICO (g)</div></div>
+    <div class="metric"><div class="val">${cf}</div><div class="lbl">CREST FACTOR</div></div>
+  </div>
+  <div class="card"><h3>⏱ SEÑAL TEMPORAL — Amplitud (g) vs Tiempo (ms)</h3><div class="chart-wrap"><canvas id="c1"></canvas></div></div>
+  <div class="card"><h3>📊 ESPECTRO FFT — Amplitud (g) vs Frecuencia (Hz)</h3><div class="chart-wrap"><canvas id="c2"></canvas></div></div>
+  <div class="card"><h3>📈 TENDENCIA RMS/PICO — 30 días</h3><div class="chart-wrap"><canvas id="c3"></canvas></div></div>
+  <div class="card"><h3>🔍 COMPARACIÓN FFT — Actual vs Sano</h3><div class="chart-wrap"><canvas id="c4"></canvas></div></div>
+  <div><div style="font-size:10px;color:#475569;letter-spacing:2px;margin-bottom:10px">💡 PISTAS DE DIAGNÓSTICO</div>
+    <div class="tips">${tips.map(t => `<div class="tip">${t}</div>`).join('')}</div>
+  </div>
+  <div class="card"><h3>📚 GLOSARIO</h3>
+    <div class="gloss">
+      ${[['RMS','Valor cuadrático medio — nivel global'],['FFT','Transformada de Fourier — frecuencias'],['1x 2x 3x','Múltiplos de la freq. de rotación'],['BPFO','Freq. de paso de bolas, pista exterior'],['Crest Factor','Pico/RMS. Normal < 3'],['Banda ancha','Energía en todo el espectro']].map(([k,v])=>`<div><span>${k}</span> → ${v}</div>`).join('')}
+    </div>
+  </div>
+</main>
+<footer>Analizador de Vibraciones — Bombas Centrífugas | Reporte educativo</footer>
+<script>
+const OPT={responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{labels:{color:'#94a3b8',font:{size:11}}},tooltip:{backgroundColor:'#0a0e17',borderColor:'#1e3a5f',borderWidth:1}},scales:{x:{ticks:{color:'#475569',font:{size:9},maxTicksLimit:12},grid:{color:'#0d1521'}},y:{ticks:{color:'#475569',font:{size:9}},grid:{color:'#0d1521'}}}};
+const td=${JSON.stringify(timeSlice)};
+const fd=${JSON.stringify(fft300)};
+const fh=${JSON.stringify(fftH300)};
+const tr=${JSON.stringify(state.trendData)};
+new Chart(document.getElementById('c1').getContext('2d'),{type:'line',data:{labels:td.map(d=>d.t),datasets:[{label:'Amplitud',data:td.map(d=>d.amp),borderColor:'#38bdf8',borderWidth:1.5,pointRadius:0,tension:0.1}]},options:OPT});
+new Chart(document.getElementById('c2').getContext('2d'),{type:'line',data:{labels:fd.map(d=>d.freq),datasets:[{label:'Magnitud',data:fd.map(d=>d.mag),borderColor:'#38bdf8',borderWidth:1,pointRadius:0}]},options:OPT});
+new Chart(document.getElementById('c3').getContext('2d'),{type:'line',data:{labels:tr.map(d=>d.dia),datasets:[{label:'RMS',data:tr.map(d=>d.rms),borderColor:'#22c55e',borderWidth:2,pointRadius:0,tension:0.3},{label:'Pico',data:tr.map(d=>d.pico),borderColor:'#f59e0b',borderWidth:1.5,pointRadius:0,tension:0.3}]},options:OPT});
+new Chart(document.getElementById('c4').getContext('2d'),{type:'line',data:{labels:fd.map(d=>d.freq),datasets:[{label:'Sano',data:fh.map(d=>d.mag),borderColor:'#334155',borderWidth:1,pointRadius:0},{label:'Actual',data:fd.map(d=>d.mag),borderColor:'#38bdf8',borderWidth:1.5,pointRadius:0}]},options:OPT});
+<\/script>
+</body></html>`;
+
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = `vibraciones_${fault}_${Date.now()}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ══════════════════════════════════════════════════════════
+// INIT & EVENTS
+// ══════════════════════════════════════════════════════════
+
+// Glossary
+document.getElementById('glossary').innerHTML = GLOSSARY.map(
+  ([k, v]) => `<div><span class="key">${k}</span> → ${v}</div>`
+).join('');
+
+// Fault buttons
+document.querySelectorAll('.fault-btn[data-fault]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.fault    = btn.dataset.fault;
+    state.quizMode = false;
+    state.quizDone = false;
+    renderAll();
+  });
+});
+
+// Quiz button
+document.getElementById('btn-quiz').addEventListener('click', startQuiz);
+
+// Tab buttons
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => { state.tab = btn.dataset.tab; updateTab(); });
+});
+
+// Regen
+document.getElementById('btn-regen').addEventListener('click', renderAll);
+
+// Export
+document.getElementById('btn-export').addEventListener('click', exportHTML);
+
+// Boot
+renderAll();
+</script>
+</body>
+</html>
